@@ -63,7 +63,14 @@ function words(command: string): string[] | null {
  */
 export function isReadOnlyCommand(command: string, root: string, cwd = root, trusted = false): boolean {
   if (/[\n\r]/.test(command)) return false
-  const plain = (p: string) => !!p && !/[~*?\[\]{}%]/.test(p) && !/:/.test(p.replace(/^[a-z]:[\\/]/i, '')) && !p.startsWith('-') && isInside(root, path.resolve(cwd, p)) && !isSecretPath(real(path.resolve(cwd, p))) && !isSecretPath(p)
+  const plain = (p: string) => {
+    if (!p || /[~*?\[\]{}%]/.test(p) || p.startsWith('-')) return false
+    const driveOrUnc = /^[a-z]:[\\/]/i.test(p) || /^\\\\[^\\]+[\\/]/.test(p)
+    if (driveOrUnc && process.platform !== 'win32') return false
+    if (/:.*/.test(p.replace(/^[a-z]:[\\/]/i, ''))) return false
+    const resolved = path.resolve(cwd, p)
+    return isInside(root, resolved) && !isSecretPath(real(resolved)) && !isSecretPath(p)
+  }
   /** One path, or several separated by commas. "*.js" is expanded here, so every file it stands for is checked. */
   const paths = (args: string[]) => args.length % 2 === 1 && args.every((a, i) => i % 2 ? a === ',' : plain(a) || (() => {
     if (!/^\*\.\w+$/.test(path.basename(a)) || !plain(path.dirname(a))) return false
