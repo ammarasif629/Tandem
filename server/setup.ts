@@ -1,9 +1,9 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { dataDir, defaultSettings, getSettings, saveSettings, toolsDir, validateSettings, version } from './config.ts'
+import { dataDir, defaultSettings, getSettings, localDir, saveSettings, toolsDir, validateSettings, version } from './config.ts'
 import { bus, emit } from './bus.ts'
 import * as db from './db.ts'
 import { callHost, isDesktop } from './host.ts'
@@ -13,7 +13,7 @@ import { integrations } from './integrations.ts'
 import { accountId, authField, forget, leaving, providerIds, providers, remember } from './accounts.ts'
 import { askPlanner, checkConnection, listModels, logout, openCoder, readSession } from './adapters/index.ts'
 import { CodexRpc } from './adapters/codex-rpc.ts'
-import { cleanEnv, keySession, locate, system32, type ProviderSession } from './adapters/process.ts'
+import { cleanEnv, isMac, isWin, keySession, locate, system32, type ProviderSession } from './adapters/process.ts'
 import { refineBody } from './manager.ts'
 import * as orch from './orchestrator.ts'
 import { judge } from './policy.ts'
@@ -39,9 +39,15 @@ export async function systemCheck(): Promise<SystemCheck[]> {
   const build = Number(os.release().split('.')[2]), arch = process.env.PROCESSOR_ARCHITEW6432 ?? process.env.PROCESSOR_ARCHITECTURE ?? os.arch()
   const checks: SystemCheck[] = []
   const add = (id: string, label: string, status: SystemCheck['status'], detail: string) => checks.push({ id, label, status, detail })
-  const windows = process.platform === 'win32'
-  add('os', 'Windows version', windows && build >= 17763 ? 'ready' : 'missing', !windows ? 'Tandem needs Windows' : build >= 17763 ? `${os.version()} (${build})` : 'Windows 10 version 1809 or newer is needed. Run Windows Update, then try again.')
-  add('arch', 'Processor', /AMD64/i.test(arch) ? 'ready' : /ARM64/i.test(arch) ? 'attention' : 'missing', /AMD64/i.test(arch) ? '64-bit' : /ARM64/i.test(arch) ? 'ARM. Tandem should run through Windows\' built-in emulation, but this has not been tested.' : 'A 64-bit computer is needed.')
+  if (isMac) {
+    let name = ''; try { name = execFileSync('/usr/bin/sw_vers', ['-productVersion'], { encoding: 'utf8', timeout: 5000 }).trim() } catch { /* shown without its number */ }
+    const recent = Number(os.release().split('.')[0]) >= 22 // Darwin 22 is macOS 13
+    add('os', 'macOS version', recent ? 'ready' : 'missing', recent ? `macOS ${name}`.trim() : 'macOS 13 (Ventura) or newer is needed. Open System Settings > General > Software Update, then try again.')
+    add('arch', 'Processor', ['arm64', 'x64'].includes(os.arch()) ? 'ready' : 'missing', os.arch() === 'arm64' ? 'Apple silicon' : 'Intel')
+  } else {
+    add('os', 'Windows version', isWin && build >= 17763 ? 'ready' : 'missing', !isWin ? 'Tandem needs Windows or macOS' : build >= 17763 ? `${os.version()} (${build})` : 'Windows 10 version 1809 or newer is needed. Run Windows Update, then try again.')
+    add('arch', 'Processor', /AMD64/i.test(arch) ? 'ready' : /ARM64/i.test(arch) ? 'attention' : 'missing', /AMD64/i.test(arch) ? '64-bit' : /ARM64/i.test(arch) ? 'ARM. Tandem should run through Windows\' built-in emulation, but this has not been tested.' : 'A 64-bit computer is needed.')
+  }
   add('memory', 'Memory', os.totalmem() >= 7e9 ? 'ready' : os.totalmem() >= 3.7e9 ? 'attention' : 'missing', os.totalmem() >= 7e9 ? gb(os.totalmem()) : os.totalmem() >= 3.7e9 ? `${gb(os.totalmem())}. This works, but 8 GB is more comfortable.` : `${gb(os.totalmem())}. At least 4 GB is needed.`)
   try {
     fs.mkdirSync(toolsDir, { recursive: true }); const d = fs.statfsSync(toolsDir), free = d.bavail * d.bsize
@@ -99,8 +105,15 @@ async function openClaudeCode() {
   cancelLogin('claude'); const p = locate('claude'); if (!p) throw new Error('Install Claude Code first.')
   const env = cleanEnv(); if (p.source === 'tandem') env.DISABLE_AUTOUPDATER = '1'
   const start = [p.command, ...p.prefix] // a copy that is a script needs its interpreter named
-  if (start.some(x => /["%&^|<>]/.test(x))) throw new Error('Claude Code is in a folder whose name Windows can\'t start it from.')
-  spawn(path.join(system32, 'cmd.exe'), ['/d', '/s', '/c', `"start "Claude Code" ${start.map(x => `"${x}"`).join(' ')}"`], { cwd: path.join(dataDir, 'planner', 'empty'), env, windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore' }).on('error', () => {})
+  if (isMac) {
+    // Terminal starts a program from a file, not from arguments, and doesn't pass on our environment.
+    const quote = (x: string) => `'${x.replaceAll("'", "'\\''")}'`, file = path.join(localDir, 'Claude Code.command')
+    fs.writeFileSync(file, `#!/bin/sh\ncd ${quote(path.join(dataDir, 'planner', 'empty'))} || exit 1\n${p.source === 'tandem' ? 'export DISABLE_AUTOUPDATER=1\n' : ''}exec ${start.map(quote).join(' ')}\n`); fs.chmodSync(file, 0o700)
+    spawn(process.env.TANDEM_TERMINAL ?? '/usr/bin/open', [file], { env, stdio: 'ignore' }).on('error', () => {})
+  } else {
+    if (start.some(x => /["%&^|<>]/.test(x))) throw new Error('Claude Code is in a folder whose name Windows can\'t start it from.')
+    spawn(path.join(system32, 'cmd.exe'), ['/d', '/s', '/c', `"start "Claude Code" ${start.map(x => `"${x}"`).join(' ')}"`], { cwd: path.join(dataDir, 'planner', 'empty'), env, windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore' }).on('error', () => {})
+  }
   logins.claude = { url: null, waiting: true, error: null }; const until = Date.now() + 15 * 60_000
   const watch = claudeWatch = setInterval(async () => {
     const session = await readSession('claude').catch(() => null)
@@ -204,7 +217,7 @@ async function disconnect(id: ProviderId, justWorked: boolean) {
 export const closeSetup = () => { codexLogin?.rpc.close(); if (claudeWatch) clearInterval(claudeWatch) }
 
 export async function useKey(id: ProviderId, key: string) {
-  if (!isDesktop) throw new Error('Keys can only be saved in the Tandem desktop app, where Windows can encrypt them.')
+  if (!isDesktop) throw new Error('Keys can only be saved in the Tandem desktop app, where they can be encrypted.')
   if (!/^[\x21-\x7e]{20,400}$/.test(key)) throw new Error('That does not look like an API key. Copy it again, without spaces.')
   await requireDisconnected(id)
   const problem = await checkKey(id, key); if (problem) throw new Error(problem)

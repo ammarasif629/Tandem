@@ -10,7 +10,7 @@ Tandem reaches each provider through that provider's own program: **Codex** for 
 ## Claude
 
 - **API key** from [platform.claude.com](https://platform.claude.com/settings/keys), billed by use. This is the recommended way, because Anthropic asks apps built by others to use keys.
-- **Claude Code's own sign-in.** If you already use Claude Code here, Tandem uses it. Otherwise **Open Claude Code** opens the unmodified program in its own window, where you sign in as it asks.
+- **Claude Code's own sign-in.** If you already use Claude Code here, Tandem uses it. Otherwise **Open Claude Code** opens the unmodified program in its own window (Terminal on a Mac), where you sign in as it asks.
 
 Anthropic does not let other developers offer Claude.ai sign-in inside their apps or route requests through other people's plans. Tandem has no Claude sign-in of its own for that reason. Whether starting Claude Code with a person's own plan is fine in a widely shared app is not clear-cut, so **ask Anthropic before distributing Tandem beyond friends**. API keys avoid the question.
 
@@ -30,11 +30,11 @@ To switch:
 
 ### Limits of the shared sign-in
 
-- Codex and Claude Code each have one sign-in for your whole Windows account. **Signing out in Tandem also signs out that program everywhere else on this computer**, and signing in connects it everywhere. An API key saved in Tandem is separate: signing out removes only Tandem's copy.
+- Codex and Claude Code each have one sign-in for your whole user account. **Signing out in Tandem also signs out that program everywhere else on this computer**, and signing in connects it everywhere. An API key saved in Tandem is separate: signing out removes only Tandem's copy.
 - If another app changes the account, Tandem shows **Account changed** and starts nothing until you confirm the new account or sign out. It checks before a request, at most a minute after the last check, so a change in the middle of a request may be noticed late.
 - After you sign out in Tandem, it stays signed out, even if another app signs in again.
 - Your browser may still remember the earlier account and reuse it. Check the name on the sign-in page, and the name Tandem shows afterwards.
-- Credentials set through Windows environment variables, such as `ANTHROPIC_API_KEY`, can't be signed out by Tandem. It says so and doesn't use them unless you choose them.
+- Credentials set through environment variables, such as `ANTHROPIC_API_KEY`, can't be signed out by Tandem. It says so and doesn't use them unless you choose them.
 
 **Verify Connection** checks who is signed in and that your chosen models are offered. For OpenAI accounts and for API keys the provider itself is asked. For a Claude Code sign-in only a real message proves it, so run the setup test if in doubt.
 

@@ -7,13 +7,14 @@ import type { Settings } from '../shared/types.ts'
  * Everything personal lives here, never in the application folder, so that folder can be replaced or deleted freely.
  *   %APPDATA%\Tandem       settings.json, accounts.json (names only), tandem.db (projects and conversations), secrets\ (encrypted keys), logs\
  *   %LOCALAPPDATA%\Tandem  tools\ (downloaded Codex and Claude Code), cache\
+ * On a Mac, both are in ~/Library/Application Support/Tandem, the second one in its "local" folder.
  */
-const home = os.homedir()
-export const dataDir = process.env.TANDEM_DATA ?? path.join(process.env.APPDATA ?? path.join(home, '.config'), 'Tandem')
-export const localDir = process.env.TANDEM_DATA ? path.join(process.env.TANDEM_DATA, 'local') : path.join(process.env.LOCALAPPDATA ?? path.join(home, '.local', 'share'), 'Tandem')
+const home = os.homedir(), isMac = process.platform === 'darwin'
+export const dataDir = process.env.TANDEM_DATA ?? path.join(isMac ? path.join(home, 'Library', 'Application Support') : process.env.APPDATA ?? path.join(home, '.config'), 'Tandem')
+export const localDir = process.env.TANDEM_DATA || isMac ? path.join(dataDir, 'local') : path.join(process.env.LOCALAPPDATA ?? path.join(home, '.local', 'share'), 'Tandem')
 export const toolsDir = process.env.TANDEM_TOOLS ?? path.join(localDir, 'tools')
 /** Where version 1.0 kept its database. */
-export const legacyDb = process.env.TANDEM_DATA ? null : path.join(localDir, 'tandem.db')
+export const legacyDb = process.env.TANDEM_DATA || isMac ? null : path.join(localDir, 'tandem.db')
 for (const d of [dataDir, localDir]) fs.mkdirSync(d, { recursive: true })
 
 export const version: string = process.env.TANDEM_VERSION ?? JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version

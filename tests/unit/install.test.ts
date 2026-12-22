@@ -11,7 +11,7 @@ process.env.TANDEM_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-install-
 const { integrations } = await import('../../server/integrations.ts'), { installIntegration, installs } = await import('../../server/install.ts'), { managedFile } = await import('../../server/adapters/process.ts'), { toolsDir } = await import('../../server/config.ts')
 
 test('altered, unsigned and unreachable downloads are refused, and leave nothing behind', async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-pack-')); fs.mkdirSync(path.join(work, 'package')); fs.writeFileSync(path.join(work, 'package', 'claude.exe'), 'not a program')
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-pack-')); fs.mkdirSync(path.join(work, 'package')); fs.writeFileSync(path.join(work, 'package', integrations.claude.exe), 'not a program')
   await tar.c({ gzip: true, file: path.join(work, 'p.tgz'), cwd: work }, ['package']); const file = fs.readFileSync(path.join(work, 'p.tgz'))
   const server = http.createServer((_, res) => res.end(file)); await new Promise<void>(r => server.listen(0, '127.0.0.1', r)); const spec = integrations.claude
   spec.url = `http://127.0.0.1:${(server.address() as any).port}/p.tgz`

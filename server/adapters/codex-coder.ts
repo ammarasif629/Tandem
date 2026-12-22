@@ -1,18 +1,33 @@
 import { CodexRpc } from './codex-rpc.ts'
 import { coderNote } from '../prompts.ts'
+import { isWin } from './process.ts'
 import type { ClaudeEvent, ClaudeSession, OpenCoder, UsageLimit } from './claude.ts'
 
 /**
  * Codex as the engineer. Every command and file change that isn't plainly read-only is sent to Tandem for approval
- * ("untrusted"), and approved commands still run inside Codex's Windows sandbox.
+ * ("untrusted"), and approved commands still run inside Codex's own sandbox.
  */
+const shell = isWin ? 'PowerShell' : 'Bash'
 const off = ['apps', 'plugins', 'hooks', 'multi_agent', 'browser_use', 'computer_use', 'in_app_browser', 'image_generation', 'goals', 'sleep_tool', 'defer_async_user_messaging', 'tool_suggest']
 const flags = off.flatMap(f => ['--disable', f])
 
 /** The text Codex reports is the full shell invocation. This recovers the command itself, or returns the whole text if unsure. */
 export function innerCommand(full: string): string {
   const m = full.match(/^"?[^"]*?(?:powershell|pwsh)(?:\.exe)?"?\s+(?:-NoProfile\s+)?-Command\s+(?:'((?:[^']|'')*)'|"([^"\\$`]*)"|([^\s'"]+))$/i)
-  return m ? (m[1]?.replaceAll("''", "'") ?? m[2] ?? m[3]) : full
+  if (m) return m[1]?.replaceAll("''", "'") ?? m[2] ?? m[3]
+  const w = /^\/(?:usr\/|usr\/local\/|opt\/homebrew\/)?bin\/(?:zsh|bash|sh)\s/.test(full) ? posixWords(full) : null
+  return w?.length === 3 && /^-l?c$/.test(w[1]) ? w[2] : full
+}
+/** Splits a quoted command line the way a Mac or Linux shell would. Returns null if any part of it is more than plain text. */
+function posixWords(text: string): string[] | null {
+  const out: string[] = []; let word: string | null = null
+  for (const m of text.matchAll(/'([^']*)'|"((?:[^"\\$`]|\\["\\$`])*)"|\\([^\n])|([\w@%+=:,.\/-]+)|(\s+)|([^])/g)) {
+    if (m[6] !== undefined) return null
+    if (m[5] !== undefined) { if (word !== null) out.push(word); word = null }
+    else word = (word ?? '') + (m[1] ?? m[2]?.replace(/\\(.)/g, '$1') ?? m[3] ?? m[4])
+  }
+  if (word !== null) out.push(word)
+  return out
 }
 
 export const openCodex: OpenCoder = o => {
@@ -37,7 +52,7 @@ export const openCodex: OpenCoder = o => {
     switch (method) {
       case 'item/started':
         if (item.type === 'agentMessage') { lastText = ''; emit({ type: 'text_start' }) }
-        else if (item.type === 'commandExecution') emit({ type: 'tool_start', id: item.id, name: 'PowerShell', input: { command: innerCommand(item.command) }, nested: false })
+        else if (item.type === 'commandExecution') emit({ type: 'tool_start', id: item.id, name: shell, input: { command: innerCommand(item.command) }, nested: false })
         else if (item.type === 'fileChange') { changes.set(item.id, item.changes); item.changes.forEach((c: any, i: number) => emit({ type: 'tool_start', id: `${item.id}:${i}`, name: c.kind.type === 'add' ? 'Write' : c.kind.type === 'delete' ? 'Delete' : 'Edit', input: { file_path: c.path, diff: c.diff }, nested: false })) }
         else if (item.type === 'webSearch') emit({ type: 'tool_start', id: item.id, name: 'WebSearch', input: { query: item.query ?? '' }, nested: false })
         else emit({ type: 'activity' })
@@ -84,9 +99,9 @@ export const openCodex: OpenCoder = o => {
   }
   const request = async (method: string, p: any): Promise<unknown> => {
     if (method === 'item/commandExecution/requestApproval') {
-      if (p.networkApprovalContext || !p.command) return { decision: await ask(p.itemId, 'PowerShell', { command: p.command ? innerCommand(p.command) : '', description: p.reason ?? 'Allow network access for this command' }) ? 'accept' : 'decline' }
+      if (p.networkApprovalContext || !p.command) return { decision: await ask(p.itemId, shell, { command: p.command ? innerCommand(p.command) : '', description: p.reason ?? 'Allow network access for this command' }) ? 'accept' : 'decline' }
       const command = innerCommand(p.command), cwd = p.cwd ?? o.cwd
-      return { decision: (cwd === o.cwd && grants.has(`PowerShell(${command})`)) || await ask(p.itemId, 'PowerShell', { command, ...(cwd !== o.cwd && { cwd }), ...(p.reason && { description: p.reason }) }, cwd === o.cwd ? command : undefined) ? 'accept' : 'decline' }
+      return { decision: (cwd === o.cwd && grants.has(`${shell}(${command})`)) || await ask(p.itemId, shell, { command, ...(cwd !== o.cwd && { cwd }), ...(p.reason && { description: p.reason }) }, cwd === o.cwd ? command : undefined) ? 'accept' : 'decline' }
     }
     if (method === 'item/fileChange/requestApproval') {
       const list = changes.get(p.itemId) ?? []
@@ -121,7 +136,7 @@ export const openCodex: OpenCoder = o => {
 
   const connect = async () => {
     rpc = await new CodexRpc(flags, o.cwd).start()
-    const box = await rpc.call('windowsSandbox/readiness').catch(() => null)
+    const box = isWin ? await rpc.call('windowsSandbox/readiness').catch(() => null) : null
     if (box?.status === 'notConfigured') { rpc.close(); rpc = await new CodexRpc([...flags, '-c', 'windows.sandbox="unelevated"'], o.cwd).start() } // the variant that needs no administrator
     rpc.onNotify = notify; rpc.onRequest = request; rpc.onClose = e => fail(new Error(e))
     // Tools from the user's own MCP servers would not pass through Tandem's approvals, so they stay out.

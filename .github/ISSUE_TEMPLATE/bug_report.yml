@@ -25,10 +25,10 @@ body:
     validations:
       required: true
   - type: input
-    id: windows
+    id: system
     attributes:
-      label: Windows version
-      placeholder: Windows 11 Home, build 26300
+      label: Windows or macOS version
+      placeholder: Windows 11 Home, or macOS 15 on Apple silicon
     validations:
       required: true
   - type: input
@@ -39,5 +39,5 @@ body:
     id: log
     attributes:
       label: Relevant log lines
-      description: From %APPDATA%\Tandem\logs\tandem.log. Remove keys, names and anything private before posting.
+      description: The troubleshooting guide says where the log is. Remove keys, names and anything private before posting.
       render: text

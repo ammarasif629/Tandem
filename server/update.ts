@@ -5,18 +5,18 @@ import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { localDir, version } from './config.ts'
 import { callHost, isDesktop } from './host.ts'
-import { capture, cleanEnv, system32 } from './adapters/process.ts'
+import { capture, cleanEnv, isWin, system32 } from './adapters/process.ts'
 import { olderThan } from './integrations.ts'
 import type { UpdateState } from '../shared/types.ts'
 
 /**
  * Application updates. The address and public key are built into the app when it is packaged. An update is accepted only
- * if its description was signed with the matching private key, is newer than this version, and the download matches it.
+ * (on Windows only: a Mac copy is replaced by hand) if its description was signed with the matching private key, is newer than this version, and the download matches it.
  */
 interface Release { version: string; notes: string; url: string; sha256: string; bytes: number }
 const feed = process.env.TANDEM_FEED || null, publicKey = process.env.TANDEM_FEED_KEY || null
 let latest: Release | null = null
-const state: UpdateState = { configured: isDesktop && !!feed && !!publicKey, current: version, latest: null, notes: '', available: false, error: null }
+const state: UpdateState = { configured: isDesktop && isWin && !!feed && !!publicKey, current: version, latest: null, notes: '', available: false, error: null }
 export const updateState = () => state
 const allowed = (u: string) => { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:' && x.hostname === '127.0.0.1' }
 

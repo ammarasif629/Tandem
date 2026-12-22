@@ -1,4 +1,4 @@
-/** Starts a packaged Tandem.exe in an environment that shows it none of this computer's tools, sign-ins or app data. */
+/** Starts the packaged app, for example in an environment that shows it none of this computer's tools, sign-ins or app data. */
 import { chromium } from 'playwright-core'
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -21,6 +21,6 @@ export async function open(exe, env, debugPort) {
   await page.waitForSelector('.wizard, .app'); const ms = Date.now() - started
   // A failed test never leaves its copy running, and says what the page complained about.
   const failed = e => { console.error(e, 'Page problems:', problems); child.kill(); process.exit(1) }; process.once('uncaughtException', failed); process.once('unhandledRejection', failed)
-  const close = async () => { const gone = child.exitCode !== null ? Promise.resolve() : new Promise(r => child.on('exit', r)); spawnSync('taskkill.exe', ['/PID', String(child.pid)]); /* the same message as clicking X */ await Promise.race([gone, new Promise((_, no) => setTimeout(() => no(new Error('did not close')), 12_000))]); await browser.close().catch(() => {}); process.off('uncaughtException', failed); process.off('unhandledRejection', failed) }
+  const close = async () => { const gone = child.exitCode !== null ? Promise.resolve() : new Promise(r => child.on('exit', r)); process.platform === 'win32' ? spawnSync('taskkill.exe', ['/PID', String(child.pid)]) : child.kill(); /* the same message as clicking X */ await Promise.race([gone, new Promise((_, no) => setTimeout(() => no(new Error('did not close')), 12_000))]); await browser.close().catch(() => {}); process.off('uncaughtException', failed); process.off('unhandledRejection', failed) }
   return { page, child, ms, problems, close }
 }

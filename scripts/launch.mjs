@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 const root = path.resolve(import.meta.dirname, '..'), port = Number(process.env.TANDEM_PORT ?? 4517), url = `http://127.0.0.1:${port}`
-const dataDir = process.env.TANDEM_DATA ?? path.join(process.env.APPDATA ?? path.join(os.homedir(), '.config'), 'Tandem')
+const dataDir = process.env.TANDEM_DATA ?? path.join(process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support') : process.env.APPDATA ?? path.join(os.homedir(), '.config'), 'Tandem')
 const fail = m => { console.error(`\n${m}\n`); process.exit(1) }
 if (Number(process.versions.node.split('.')[0]) < 24) fail(`Tandem needs Node.js 24 or newer. You have ${process.version}. Get it from https://nodejs.org`)
 

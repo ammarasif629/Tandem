@@ -1,0 +1,43 @@
+# Builds the app for Windows and both kinds of Mac, and tests each one by opening it.
+# Start it from the Actions tab, or by pushing a tag such as v2.0.0. The results are attached to the run as artifacts.
+name: Package
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: win-x64, os: windows-latest, app: Tandem.exe }
+          - { name: mac-arm64, os: macos-latest, app: Tandem.app/Contents/MacOS/Tandem }
+          - { name: mac-x64, os: macos-15-intel, app: Tandem.app/Contents/MacOS/Tandem }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+      - name: Open the app and install both provider programs
+        shell: bash
+        run: node tests/packaged/smoke.mjs release/Tandem-*-${{ matrix.name }}/${{ matrix.app }} smoke.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Tandem-${{ matrix.name }}
+          path: |
+            release/*.zip
+            release/*.sha256.txt
+            smoke.png

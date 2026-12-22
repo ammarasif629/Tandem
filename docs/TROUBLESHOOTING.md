@@ -3,6 +3,8 @@
 | Problem | What to do |
 | --- | --- |
 | "Windows protected your PC" | See [Installation](INSTALLATION.md). Expected for unsigned apps |
+| macOS says it can't check Tandem | See [Installation](INSTALLATION.md#mac-beta). Expected for apps not registered with Apple |
+| On a Mac, a command such as `node` is not found | Tandem uses the `PATH` your own shell sets. Check that the command works in a new Terminal window, then restart Tandem |
 | A check says Missing | The line below it says what to fix. Then **Check again** |
 | A download fails or stops | Check your connection and **Try again**. Work and school networks may block `registry.npmjs.org` |
 | "Does not match the version Tandem was tested with" | The file was altered or damaged on the way. Try another network |
@@ -26,4 +28,4 @@
 
 **Nothing helps?** Use **Settings > Run Setup Wizard Again**, or extract the ZIP into a new folder. Your data is kept.
 
-The log is `%APPDATA%\Tandem\logs\tandem.log`. Read it before sharing it. To back up, copy `%APPDATA%\Tandem` while Tandem is closed. Saved keys only work on the same Windows account.
+The log is `%APPDATA%\Tandem\logs\tandem.log`. On a Mac, it is `~/Library/Application Support/Tandem/logs/tandem.log`. Read it before sharing it. To back up, copy the folder that holds `logs` while Tandem is closed. Saved keys only work on the same user account.
