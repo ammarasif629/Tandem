@@ -20,6 +20,12 @@ const real = (p: string): string => {
 }
 
 export function isInside(root: string, target: string): boolean {
+  if (process.platform === 'win32') {
+    const rootPath = path.win32.resolve(real(root)).toLowerCase()
+    const targetPath = path.win32.resolve(real(path.win32.resolve(root, target))).toLowerCase()
+    const rel = path.win32.relative(rootPath, targetPath)
+    return rel === '' || (!rel.startsWith('..') && !path.win32.isAbsolute(rel))
+  }
   const rel = path.relative(real(root), real(path.resolve(root, target)))
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
 }
