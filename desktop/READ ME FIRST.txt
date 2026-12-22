@@ -1,0 +1,26 @@
+TANDEM
+
+1. If you are reading this inside the ZIP, extract the ZIP first:
+   right-click it, choose "Extract All", and pick a folder you will keep.
+2. Open the extracted folder and double-click Tandem.exe.
+3. Follow the setup steps. You need your own OpenAI or Claude account.
+
+If Windows shows "Windows protected your PC", that is because this app is not
+signed with a paid certificate. Only continue if you got Tandem from someone
+you trust: choose "More info", then "Run anyway".
+
+Your conversations and settings are kept in your Windows profile, not here.
+You can replace this folder with a newer version at any time.
+To remove Tandem, delete this folder, then delete the "Tandem" folders inside
+%APPDATA% and %LOCALAPPDATA% if you also want to delete your data.
+
+IF SOMETHING GOES WRONG
+
+- A download fails: check your internet connection and press "Try again".
+  A work or school network may block it.
+- "That key was not accepted": copy the key again from the provider's website.
+- "Reached its usage limit": wait for your plan to reset, or pick another model.
+- Smart App Control blocks Tandem: Windows allows no exception for unsigned
+  apps while it is on. Ask the person who gave you Tandem for a signed copy.
+- Tandem won't open: extract the ZIP again into a new folder. Your data is kept.
+- Details for the person helping you: %APPDATA%\Tandem\logs\tandem.log

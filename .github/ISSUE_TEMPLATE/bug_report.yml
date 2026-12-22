@@ -1,0 +1,43 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Check the troubleshooting guide in `docs/TROUBLESHOOTING.md` first. Report security problems privately, as described in `SECURITY.md`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tandem version
+      placeholder: 2.0.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 Home, build 26300
+    validations:
+      required: true
+  - type: input
+    id: models
+    attributes:
+      label: Planning and coding models
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant log lines
+      description: From %APPDATA%\Tandem\logs\tandem.log. Remove keys, names and anything private before posting.
+      render: text

@@ -1,0 +1,1 @@
+{ "name": "no-bundled-claude", "version": "0.0.0", "description": "Empty stand-in: Tandem uses the Claude Code you already have installed, so the 300 MB copy bundled with the Agent SDK is not downloaded." }
