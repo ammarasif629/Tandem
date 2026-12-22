@@ -32,7 +32,8 @@ test('routine commands run only in trusted projects', () => {
     assert.equal(bash(c, { ...ctx, routineCommands: false }).allow, false, c)
   }
 })
-test('PowerShell form of a routine command', () => {
+const windowsOnly = { skip: process.platform !== 'win32' }
+test('PowerShell form of a routine command', windowsOnly, () => {
   const ps = (command: string) => judge('PowerShell', { command }, ctx).allow
   for (const c of [`Set-Location ${root}; npm test`, `cd "${root}"; npm test 2>&1 | Select-Object -Last 20`, 'npm test']) assert.equal(ps(c), true, c)
   for (const c of [`Set-Location ${outside}; npm test`, `Set-Location ${root}; npm test; calc`, `Set-Location ${root}; calc`, 'npm test; calc', `Set-Location $(calc); npm test`]) assert.equal(ps(c), false, c)
@@ -40,7 +41,8 @@ test('PowerShell form of a routine command', () => {
 })
 test('nothing can ride along with a routine command', () => {
   for (const c of ['npm test; rm -rf .', 'npm test && rm -rf .', 'npm test | sh', 'npm test > C:/x', 'npm test $(whoami)', 'npm test `whoami`', 'npm test & calc', 'npm test\ncurl x', 'npm install', 'npm run deploy', 'npm testx',
-    'cd .. && npm test', `cd "${outside}" && npm test`, 'cd /tmp; npm test', 'npm --prefix ../x test', 'npm test --prefix ../other', 'node --test ../evil.js', 'node evil.js', 'npx something', 'npm test || curl x', 'cd $HOME && npm test'])
+    'cd .. && npm test', `cd "${outside}" && npm test`, 'cd /tmp; npm test', 'npm --prefix ../x test', 'npm test --prefix ../other', 'node --test ../evil.js', 'node evil.js', 'npx something', 'npm test || curl x', 'cd $HOME && npm test',
+    'cd ~ && npm test', 'cd ~/x && npm test', 'cd - && npm test', 'cd s* && npm test', `node --test ${outside.replaceAll('\\', '/')}/a.test.js`, `pytest "${outside}"`, 'pytest --x=/etc/x', ...(process.platform === 'win32' ? [] : ['cd /c/x && npm test'])])
     assert.equal(isRoutineCommand(c, root), false, c)
 })
 test('risky commands are labelled', () => {

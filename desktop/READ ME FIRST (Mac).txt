@@ -1,0 +1,33 @@
+TANDEM FOR MAC
+
+You need macOS 13 (Ventura) or newer, and your own OpenAI or Claude account.
+The "arm64" download is for Apple silicon (M1 and later), "x64" is for Intel.
+Apple menu > About This Mac shows which one you have.
+
+1. Double-click the ZIP to extract it.
+2. Drag Tandem into your Applications folder.
+3. Open Tandem. The first time, macOS will say it can't check the app, because
+   Tandem is not registered with Apple. Only continue if you got it from someone
+   you trust:
+   - Close the message.
+   - Open System Settings > Privacy & Security and scroll down.
+   - Next to the line about Tandem, choose "Open Anyway" and confirm.
+4. Follow the setup steps.
+
+macOS may ask whether Tandem may use a folder such as Documents. It needs that
+only for projects you keep there. If you save an API key, macOS may ask about
+"Tandem Safe Storage" in your Keychain. That is the key that encrypts it.
+
+Your conversations and settings are kept in
+~/Library/Application Support/Tandem, not in the app, so you can replace the
+app with a newer version at any time. To remove Tandem, move it to the Trash,
+and that folder too if you also want to delete your data.
+
+IF SOMETHING GOES WRONG
+
+- A download fails: check your internet connection and press "Try again".
+- "That key was not accepted": copy the key again from the provider's website.
+- "Reached its usage limit": wait for your plan to reset, or pick another model.
+- Details for the person helping you:
+  ~/Library/Application Support/Tandem/logs/tandem.log
+  In the Finder, choose Go > Go to Folder and paste that path.

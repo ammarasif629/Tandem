@@ -8,6 +8,7 @@ import { Thread } from './components/Thread.tsx'
 import { Composer } from './components/Composer.tsx'
 import { Inspector } from './components/Inspector.tsx'
 import { AddProject, ProjectContext, SettingsDialog } from './components/Dialogs.tsx'
+import { shortcut } from './platform.ts'
 
 export type DialogName = 'add' | 'settings' | 'accounts' | 'context' | null
 const flag = (k: string, d: boolean) => { const v = localStorage.getItem(k); return v === null ? d : v === '1' }
@@ -38,11 +39,11 @@ export function App() {
     {left && <Sidebar open={setDialog} />}
     <main>
       <header className="bar">
-        <button className="icon-btn" title="Toggle sidebar (Ctrl+B)" aria-label="Toggle sidebar" onClick={() => setLeft(!left)}><PanelLeft size={17} /></button>
+        <button className="icon-btn" title={`Toggle sidebar (${shortcut('B')})`} aria-label="Toggle sidebar" onClick={() => setLeft(!left)}><PanelLeft size={17} /></button>
         <div className="bar-title">{conv ? <Title key={conv.id} id={conv.id} title={conv.title} /> : <span>{project ? 'New conversation' : 'Tandem'}</span>}</div>
         {!s.online && <span className="offline" role="status">Reconnecting</span>}
         {conv && <><a className="icon-btn" title="Export as Markdown" aria-label="Export as Markdown" href={`/api/conversations/${conv.id}/export`} download><Download size={16} /></a>
-          <button className="icon-btn" title="Toggle details (Ctrl+I)" aria-label="Toggle details" aria-pressed={right} onClick={() => setRight(!right)}><PanelRight size={17} /></button></>}
+          <button className="icon-btn" title={`Toggle details (${shortcut('I')})`} aria-label="Toggle details" aria-pressed={right} onClick={() => setRight(!right)}><PanelRight size={17} /></button></>}
       </header>
       {conv && project ? <Thread conv={conv} messages={s.messages} root={project.path} /> : <Welcome hasProject={!!project} add={() => setDialog('add')} />}
       {project && <Composer key={s.openId ?? 'new'} conv={conv} project={project} openAccounts={() => setDialog('accounts')} />}

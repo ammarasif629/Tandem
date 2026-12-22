@@ -10,6 +10,7 @@ import { isSecretPath } from './context/secrets.ts'
  */
 export interface Verdict { allow: boolean; reason: string; risks: string[] }
 
+const isWin = process.platform === 'win32'
 const real = (p: string): string => {
   // Resolve links on the deepest part that exists, so a link inside the project can't lead outside it.
   let cur = path.resolve(p); const rest: string[] = []
@@ -34,16 +35,20 @@ const routine = [
 ].map(r => new RegExp(`^${r}${arg}$`))
 
 export function isRoutineCommand(command: string, root: string, shell: 'Bash' | 'PowerShell' = 'Bash', cwd = root): boolean {
+  if (shell === 'PowerShell' && !isWin) return false // its paths can only be judged on Windows
   // PowerShell 5 has no "&&", so there a leading change of folder is separated with ";".
   const text = shell === 'PowerShell' ? command.trim().replace(/^((?:cd|Set-Location)\s+(?:"[^"]+"|'[^']+'|[^\s"';]+))\s*;\s*/i, '$1 && ') : command.trim()
   const parts = text.split(/\s*&&\s*/)
   return parts.every((part, i) => {
     const cd = i === 0 && parts.length > 1 && part.match(/^(?:cd|Set-Location)\s+(?:"([^"$`]+)"|'([^']+)'|([^\s"'$`;|&<>]+))$/)
     if (cd) {
-      const dir = (cd[1] ?? cd[2] ?? cd[3]).replace(/^\/([a-z])\//i, '$1:/') // Git Bash drive paths
+      const to = cd[1] ?? cd[2] ?? cd[3], dir = isWin ? to.replace(/^\/([a-z])\//i, '$1:/') : to // Git Bash drive paths
+      if (/^[~-]|[*?[\]{}\\]/.test(isWin ? to.replaceAll('\\', '/') : to)) return false // the shell would go somewhere else than the text says
       return isInside(root, path.resolve(cwd, dir))
     }
     const bare = part.replace(/\s*\|\s*(?:(?:tail|head)\s+(?:-n\s*)?-?\d+|Select-Object\s+-(?:Last|First)\s+\d+)\s*$/i, '').replace(/\s*2>&1\s*$/, '')
+    // A test outside the project is not this project's test.
+    for (const m of bare.matchAll(/(?:^|[\s"=])((?:[a-z]:)?[\\/][^\s"]*|[a-z]:[^\s"]*)/gi)) if (!isInside(root, path.resolve(cwd, m[1]))) return false
     return !/[;|&<>`$()\n\r]/.test(bare) && !/\.\.[\\/]/.test(bare) && routine.some(r => r.test(bare))
   })
 }
@@ -62,7 +67,7 @@ function words(command: string): string[] | null {
  * commands, with listed options, on ordinary paths. Everything else is asked about.
  */
 export function isReadOnlyCommand(command: string, root: string, cwd = root, trusted = false): boolean {
-  if (/[\n\r]/.test(command)) return false
+  if (!isWin || /[\n\r]/.test(command)) return false
   const plain = (p: string) => !!p && !/[~*?\[\]{}%]/.test(p) && !/:/.test(p.replace(/^[a-z]:[\\/]/i, '')) && !p.startsWith('-') && isInside(root, path.resolve(cwd, p)) && !isSecretPath(real(path.resolve(cwd, p))) && !isSecretPath(p)
   /** One path, or several separated by commas. "*.js" is expanded here, so every file it stands for is checked. */
   const paths = (args: string[]) => args.length % 2 === 1 && args.every((a, i) => i % 2 ? a === ',' : plain(a) || (() => {
@@ -91,9 +96,9 @@ const riskPatterns: [RegExp, string][] = [
   [/\b(rm|rmdir|del|erase|rd|unlink|shred|Remove-Item|ri|Clear-Content)\b|\bfind\b.*-delete|\bgit\s+(clean|reset\s+--hard|checkout\s+--|restore|branch\s+-D|stash\s+drop)|\bDROP\s+(TABLE|DATABASE)|\bTRUNCATE\b/i, 'Deletes or discards files or data'],
   [/\bgit\s+push\b|\b(npm|pnpm|yarn|cargo)\s+publish\b|\b(vercel|netlify|firebase|flyctl|heroku|wrangler|gh)\b|\bdocker\s+push\b|\bterraform\s+(apply|destroy)\b|\bkubectl\b/i, 'Publishes or deploys outside this computer'],
   [/\b(curl|wget|Invoke-WebRequest|iwr|Invoke-RestMethod|irm|scp|sftp|ssh|ftp|rsync)\b/i, 'Uses the network'],
-  [/\b(sudo|runas|Set-ExecutionPolicy|reg(\.exe)?\s+(add|delete)|netsh|schtasks|sc\.exe|icacls|takeown|setx|New-Service)\b|-Verb\s+RunAs/i, 'Changes system settings or needs elevated rights'],
+  [/\b(sudo|runas|Set-ExecutionPolicy|reg(\.exe)?\s+(add|delete)|netsh|schtasks|sc\.exe|icacls|takeown|setx|New-Service|launchctl|osascript|diskutil|csrutil|spctl|chown|defaults\s+(write|delete))\b|-Verb\s+RunAs/i, 'Changes system settings or needs elevated rights'],
   [/\b(npm|pnpm|yarn|bun)\s+(i|install|add|ci)\b|\bnpx\b|\b(pip|pip3|uv)\s+(install|add)\b|\b(winget|choco|scoop|brew|apt|apt-get)\s+install\b|\bcargo\s+(add|install)\b/i, 'Installs software'],
-  [/\.env\b|\bprintenv\b|\benv\b\s*$|Get-ChildItem\s+env:|credentials|id_rsa|\.ssh\b|auth\.json/i, 'May read credentials or environment variables'],
+  [/\.env\b|\bprintenv\b|\benv\b\s*$|Get-ChildItem\s+env:|credentials|id_rsa|\.ssh\b|auth\.json|\bsecurity\s+(find|dump|export|unlock)-|Keychains/i, 'May read credentials or environment variables'],
   [/\|\s*(sh|bash|zsh|iex|python|node)\b|\b(Invoke-Expression|iex|eval)\b|EncodedCommand/i, 'Runs code from another source'],
   [/--force\b|--no-verify\b|--dangerously/i, 'Skips a safety check'],
 ]

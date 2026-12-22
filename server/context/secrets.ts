@@ -4,7 +4,7 @@ const secretNames = [
   /^\.env($|\.(?!example$|sample$|template$|dist$))/i, /\.(pem|key|pfx|p12|jks|keystore|kdbx|ppk)$/i, /^id_(rsa|dsa|ecdsa|ed25519)/i,
   /^\.(npmrc|pypirc|netrc|pgpass|git-credentials|htpasswd)$/i, /^(credentials|secrets?|service[-_]?account.*|auth)\.(json|ya?ml|toml|ini)$/i, /\.tfstate(\.backup)?$/i,
 ]
-const secretDirs = /(^|[\\/])\.(ssh|aws|gnupg|azure|kube|docker)([\\/]|$)/i
+const secretDirs = /(^|[\\/])\.(ssh|aws|gnupg|azure|kube|docker)([\\/]|$)|[\\/]Library[\\/]Keychains([\\/]|$)/i
 
 /** True for files whose contents must never reach a model through Tandem. */
 export const isSecretPath = (p: string) => secretDirs.test(p) || secretNames.some(r => r.test(path.basename(p)))
@@ -13,7 +13,7 @@ export const isSecretPath = (p: string) => secretDirs.test(p) || secretNames.som
 export const claudeReadDenyRules = [
   '.env', '.env.local', '.env.development', '.env.production', '.env.staging', '.env.test', '.env.*.local', '*.pem', '*.key', '*.pfx', '*.p12',
   '*.ppk', '*.keystore', 'id_rsa*', 'id_ed25519*', '.git-credentials', '.netrc', '.pypirc', 'credentials.json', 'secrets.json', 'secrets.yaml', 'secrets.yml',
-].map(g => `Read(**/${g})`).concat(['Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.codex/auth.json)', 'Read(~/.claude/.credentials.json)'])
+].map(g => `Read(**/${g})`).concat(['Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.codex/auth.json)', 'Read(~/.claude/.credentials.json)', 'Read(~/Library/Keychains/**)'])
 
 const patterns: [RegExp, string][] = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[REDACTED PRIVATE KEY]'],

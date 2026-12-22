@@ -4,6 +4,7 @@ import { api } from '../api.ts'
 import { attempt, set, useStore } from '../store.ts'
 import { providerNames } from '../../../shared/names.ts'
 import type { Activity, InstallState, ModelChoice, ProviderId, Settings, SetupState, SystemCheck } from '../../../shared/types.ts'
+import { isMac, system } from '../platform.ts'
 
 export const providerIds: ProviderId[] = ['codex', 'claude']
 type Card = SetupState['providers'][ProviderId]
@@ -31,7 +32,7 @@ export function ProviderCard({ id }: { id: ProviderId }) {
   return <section className={`provider ${id} ${c.ok ? 'ok' : ''}`} aria-label={a.title}>
     <header><div><h3>{a.title}</h3><p>{a.maker}</p></div><State status={busy(i) || c.signOut === 'signing-out' ? 'busy' : c.ok ? 'ready' : c.connection === 'changed' ? 'attention' : 'todo'} text={busy(i) ? 'Installing' : c.signOut === 'signing-out' ? 'Signing out' : c.ok ? 'Connected' : needsInstall ? c.outdated ? 'Needs updating' : 'Not installed' : c.connection === 'changed' ? 'Account changed' : auth === 'none' ? 'Disconnected' : 'Not connected'} /></header>
     {busy(i) ? <Progress i={i!} /> : needsInstall ? <>
-      <p>{c.outdated ? c.problem : <>{a.title} is reached through its official program, {a.program}. Tandem can install it for you, just for your Windows account.</>}</p>
+      <p>{c.outdated ? c.problem : <>{a.title} is reached through its official program, {a.program}. Tandem can install it for you, just for your {system} account.</>}</p>
       {i?.phase === 'error' && <p className="problem" role="alert"><CircleAlert size={15} />{i.error}</p>}
       <div className="row"><button className="btn primary" disabled={working} onClick={install}>{i?.phase === 'error' ? <><RefreshCw size={15} />Try again</> : <><Download size={15} />{c.outdated ? 'Install a compatible version' : `Install ${a.program}`}</>}</button><span className="fine">From the publisher's official package, checked before use, {a.size}</span></div>
     </> : <>
@@ -43,7 +44,7 @@ export function ProviderCard({ id }: { id: ProviderId }) {
         : leaving ? <div className="confirm" role="alertdialog" aria-label={`Sign out of ${a.title}`}>
           <b>Sign out of {a.title}?</b>
           {leaving.length > 0 && <><p className="problem"><TriangleAlert size={15} />Signing out now would interrupt work:</p><ul>{leaving.map((w, k) => <li key={k}><b>{w.title}</b>: {w.what}</li>)}</ul></>}
-          <p>Your conversations, project memory and settings stay on this computer.{auth === 'apikey' ? ' The saved key is removed from Tandem. It keeps working elsewhere until you delete it on the provider\'s website.' : ` ${a.program} has one sign-in for this whole Windows account, so ${a.program} is signed out everywhere on this computer, including in other apps.`}</p>
+          <p>Your conversations, project memory and settings stay on this computer.{auth === 'apikey' ? ' The saved key is removed from Tandem. It keeps working elsewhere until you delete it on the provider\'s website.' : ` ${a.program} has one sign-in for this whole ${system} account, so ${a.program} is signed out everywhere on this computer, including in other apps.`}</p>
           <div className="row">{leaving.length ? <><button className="btn primary" disabled={working} onClick={() => signOut('wait')}>Wait until it finishes</button><button className="btn danger" disabled={working} onClick={() => signOut('interrupt')}>Stop the work and sign out</button></> : <button className="btn primary" disabled={working} onClick={() => signOut()}>{working ? 'Signing out' : 'Sign Out'}</button>}<button className="btn" disabled={working} onClick={() => setLeaving(null)}>Cancel</button></div></div>
         : <>
           {c.found && <div className="confirm"><p>{a.program} on this computer is signed in as <b>{c.found}</b>. Only one account can be connected, so use this one, or sign out of it before signing in with another.</p><div className="row"><button className="btn" disabled={working} onClick={() => act(() => api.post(`/setup/login/${id}`, { use: c.found }))}>Use this account</button><button className="btn" disabled={working} onClick={askSignOut}><LogOut size={15} />Sign Out</button></div></div>}
@@ -65,7 +66,7 @@ function Connect({ id, c, a, typed, setKey, working, saveKey, act, keyError }: {
     {c.login?.waiting ? <div className="row"><State status="busy" text={id === 'codex' ? 'Waiting for you to finish in the browser' : 'Waiting for you to finish in Claude Code'} />{c.login.url && <Ext href={c.login.url}>Open the page again</Ext>}<button className="link" onClick={() => act(() => api.del(`/setup/login/${id}`))}>Cancel</button></div>
       : <button className={`btn ${id === 'codex' ? 'primary' : ''}`} disabled={working} onClick={() => act(() => api.post(`/setup/login/${id}`))}><ExternalLink size={15} />{id === 'codex' ? 'Sign In with ChatGPT' : 'Sign In with Claude Code'}</button>}</div>
   const byKey = <div className="way"><b>Use an API key{id === 'claude' && <em>recommended</em>}</b>
-    <p>A key is a long code that lets Tandem use your account, billed by use. Create one at <Ext href={a.keyUrl}>{a.keySite}</Ext> and paste it here. Windows encrypts it for your account on this computer, and it is only ever sent to {a.title === 'Claude' ? 'Anthropic' : 'OpenAI'}.</p>
+    <p>A key is a long code that lets Tandem use your account, billed by use. Create one at <Ext href={a.keyUrl}>{a.keySite}</Ext> and paste it here. {isMac ? 'It is encrypted with a key in your Mac\'s Keychain,' : 'Windows encrypts it for your account on this computer,'} and it is only ever sent to {a.title === 'Claude' ? 'Anthropic' : 'OpenAI'}.</p>
     {status?.desktop ? <form className="path" onSubmit={e => { e.preventDefault(); saveKey() }}><input type="password" autoComplete="off" spellCheck={false} value={typed} onChange={e => setKey(e.target.value)} placeholder="Paste your key" aria-label={`${a.title} API key`} /><button className="btn" disabled={!typed.trim() || working}><KeyRound size={15} />{working ? 'Checking' : 'Save key'}</button></form> : <p className="fine">Available in the Tandem desktop app.</p>}
     {keyError && <p className="problem" role="alert"><CircleAlert size={15} />{keyError}</p>}
     </div>

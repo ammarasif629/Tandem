@@ -4,6 +4,7 @@ import { api } from '../api.ts'
 import { attempt, selectProject, set, toast, useNames, useStore } from '../store.ts'
 import { ModelPicker, Preferences, ProviderCard, providerIds } from './Setup.tsx'
 import type { Note, NoteKind, Project, ProjectProfile, Settings } from '../../../shared/types.ts'
+import { isMac } from '../platform.ts'
 
 function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null); useEffect(() => { ref.current?.showModal() }, [])
@@ -22,7 +23,7 @@ export function AddProject({ close }: { close: () => void }) {
   useEffect(() => { void go() }, [])
   const join = (f: string) => `${at!.path.replace(/[\\/]$/, '')}${at!.path.includes('\\') ? '\\' : '/'}${f}`
   return <Dialog title="Add a project" close={close}>
-    {status?.desktop && <button className="btn" onClick={() => attempt(async () => { const r = await api.post('/pick-folder'); if (r.path) await go(r.path) })}><FolderOpen size={16} />Browse with Windows</button>}
+    {status?.desktop && <button className="btn" onClick={() => attempt(async () => { const r = await api.post('/pick-folder'); if (r.path) await go(r.path) })}><FolderOpen size={16} />Browse with {isMac ? 'Finder' : 'Windows'}</button>}
     <form className="path" onSubmit={e => { e.preventDefault(); void go(typed) }}><button type="button" className="icon-btn" disabled={!at?.parent} title="Up one folder" aria-label="Up one folder" onClick={() => go(at!.parent!)}><ArrowUp size={16} /></button><input value={typed} onFocus={() => { touched.current = true }} onChange={e => setTyped(e.target.value)} aria-label="Folder path" spellCheck={false} /><button className="btn">Go</button></form>
     <ul className="folders">{at && at.drives.length > 1 && !at.parent && at.drives.map(d => <li key={d}><button onClick={() => go(d)}><Folder size={15} />{d}</button></li>)}{at?.folders.map(f => <li key={f}><button onClick={() => go(join(f))}><Folder size={15} />{f}</button></li>)}{at && !at.folders.length && <li className="empty">No folders inside this one</li>}</ul>
     <label className="trust"><input type="checkbox" checked={trusted} onChange={e => setTrusted(e.target.checked)} /><TrustText /></label>

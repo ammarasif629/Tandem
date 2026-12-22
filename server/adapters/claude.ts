@@ -1,5 +1,5 @@
 import { query, type CanUseTool, type SDKMessage, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
-import { capture, cleanEnv, keySession, locate, type ProgramStatus, type ProviderSession } from './process.ts'
+import { capture, cleanEnv, isWin, keySession, locate, type ProgramStatus, type ProviderSession } from './process.ts'
 import { claudeReadDenyRules } from '../context/secrets.ts'
 import { coderNote } from '../prompts.ts'
 import { integrations, olderThan } from '../integrations.ts'
@@ -27,7 +27,7 @@ export interface UsageLimit { resetsAt: number | null }
 export interface ClaudeUsage { input: number; cacheRead: number; cacheWrite: number; output: number }
 export interface ClaudeSession { send(text: string): void; interrupt(): Promise<void>; close(): void }
 
-const tools = ['Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'NotebookEdit', 'AskUserQuestion', 'WebSearch', 'WebFetch', 'Task', 'TaskStop', 'Skill']
+const tools = ['Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'NotebookEdit', 'AskUserQuestion', 'WebSearch', 'WebFetch', 'Task', 'TaskStop', 'Skill'].filter(t => isWin || t !== 'PowerShell')
 
 export type OpenCoder = (o: {
   cwd: string; sessionId: string | null; trusted: boolean; grants: string[]; settings: Settings; canUseTool: CanUseTool; onEvent: (e: ClaudeEvent) => void

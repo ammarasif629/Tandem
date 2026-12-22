@@ -6,8 +6,8 @@ import { pipeline } from 'node:stream/promises'
 import { Readable } from 'node:stream'
 import * as tar from 'tar'
 import { toolsDir } from './config.ts'
-import { capture, cleanEnv, managedFile, system32 } from './adapters/process.ts'
-import { integrations } from './integrations.ts'
+import { capture, cleanEnv, isMac, managedFile, system32 } from './adapters/process.ts'
+import { integrations, type Integration } from './integrations.ts'
 import type { InstallState, ProviderId } from '../shared/types.ts'
 
 export const installs: Partial<Record<ProviderId, InstallState>> = {}
@@ -50,8 +50,7 @@ export async function installIntegration(id: ProviderId, changed: () => void): P
 
     go('verifying')
     const exe = path.join(unpacked, spec.exe)
-    const signed = await signature(exe)
-    if (signed.status !== 'Valid' || !spec.signer.test(signed.subject)) throw new Error(`${spec.product} is not signed by its publisher, so it was not installed.`)
+    if (!await signedByPublisher(exe, spec)) throw new Error(`${spec.product} is not signed by its publisher, so it was not installed.`)
     const final = path.join(base, spec.version)
     await fs.promises.rm(final, { recursive: true, force: true }).catch(() => { throw new Error(`${spec.product} is in use. Stop any running work and try again.`) })
     await moveFolder(unpacked, final)
@@ -72,11 +71,16 @@ async function moveFolder(from: string, to: string) {
   for (let i = 0; ; i++) try { return await fs.promises.rename(from, to) } catch (e) { if (i > 20) throw e; await new Promise(r => setTimeout(r, 500)) }
 }
 
-async function signature(file: string): Promise<{ status: string; subject: string }> {
+async function signedByPublisher(file: string, spec: Integration): Promise<boolean> {
+  if (isMac) {
+    // Apple issued the certificate, it is a Developer ID, and it belongs to the publisher's team.
+    const rule = `=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "${spec.team}"`
+    return (await capture({ command: '/usr/bin/codesign', prefix: [] }, ['--verify', '--strict', '-R', rule, file], 60_000, cleanEnv())).code === 0
+  }
   const script = '$s = Get-AuthenticodeSignature -LiteralPath $env:SIGNED_FILE; "$($s.Status)|$($s.SignerCertificate.Subject)"'
   // Without this, a PowerShell 7 module path inherited from the parent stops Windows PowerShell finding the command.
   const env: Record<string, string> = { ...cleanEnv(), SIGNED_FILE: file }; for (const k of Object.keys(env)) if (/^psmodulepath$/i.test(k)) delete env[k]
   const r = await capture({ command: path.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe'), prefix: [] }, ['-NoProfile', '-NonInteractive', '-Command', script], 60_000, env)
   const [status, ...subject] = r.out.split('|')
-  return { status: status.trim(), subject: subject.join('|') }
+  return status.trim() === 'Valid' && spec.signer.test(subject.join('|'))
 }

@@ -14,13 +14,14 @@ concurrency:
 
 jobs:
   check:
-    name: ${{ matrix.name }}
-    runs-on: windows-latest
+    name: ${{ matrix.check.name }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
+        os: [windows-latest, macos-latest]
+        check:
           - { name: Types and build, run: npm run typecheck && npm run build }
           - { name: Unit tests, run: npm test }
           - { name: Account tests, run: "npm run test:accounts" }
@@ -31,5 +32,5 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: ${{ matrix.run }}
+      - run: ${{ matrix.check.run }}
         shell: bash

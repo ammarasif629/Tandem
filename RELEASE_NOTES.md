@@ -13,6 +13,9 @@ Known limits: 64-bit Windows 10 (1809) or newer. The app is not code-signed. ARM
 
 ## Since 2.0.0
 
+- New: a Mac version (beta) for macOS 13 or newer, on Apple silicon and Intel.
+- Stricter: in trusted folders, test commands that point outside the project, or change to your home folder first, now ask you.
+- Tandem is open source under the MIT licence.
 - One account per provider. To switch, sign out under Settings > Accounts, then sign in with the other account.
 - Conversations, notes and settings stay, and old conversations continue with the new account.
 - Signing out warns you about running work, and can wait for it.

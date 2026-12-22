@@ -1,9 +1,9 @@
 # Architecture
 
-Tandem.exe is an Electron app. Its main process starts the local server in a separate process and shows the page in a sandboxed window. The same server also runs from source with plain Node.
+Tandem is an Electron app for Windows and macOS. Its main process starts the local server in a separate process and shows the page in a sandboxed window. The same server also runs from source with plain Node.
 
 ```
-Tandem.exe (desktop/main.mjs): window, encrypted keys, folder picker, updates
+Desktop app (desktop/main.mjs): window, encrypted keys, folder picker, updates
    │ private channel                    │ per-start token
 server/index.ts ── HTTP + Server-Sent Events ── web/ (React)
    ├─ setup.ts, install.ts, keys.ts, update.ts
@@ -47,7 +47,23 @@ When the coding AI's usage is used up, the run ends as INTERRUPTED and `conversa
 - `watchPauses` compares `resumeAt` with the clock every two seconds, so sleep and restarts don't matter. If it can't start, for example because the account is signed out, it tries again every two minutes. An unknown reset time means a try every 30 minutes.
 - Switching lets the planning AI code in this conversation until the reset. Settings are not changed. It gets a new session with a summary, and so does the coding AI when it returns.
 - Messages sent while waiting are queued.
-- `awake.ts` stops Windows from sleeping through inactivity while a wait of under six hours, or the work after it, is in progress.
+- `awake.ts` stops the computer from sleeping through inactivity while a wait of under six hours, or the work after it, is in progress.
+
+## Windows and Mac
+
+The same code runs on both. What differs:
+
+| | Windows | Mac |
+| --- | --- | --- |
+| Commands from Codex | PowerShell | zsh, shown as `Bash` |
+| Reading files with commands | `policy.ts` recognises plain reads | Codex decides for itself which plain reads need no question. Everything it asks about goes to you, except routine test and build commands |
+| Publisher check | Authenticode | `codesign`, with the publisher's Apple team id |
+| Key storage | Windows data protection | A key in the Keychain |
+| Staying awake | A PowerShell helper | `caffeinate` |
+| Finding programs | `PATH` | `PATH` from the user's own shell, because apps opened from the Finder get a bare one |
+| One copy at a time | Named pipe | Socket file, removed if nobody answers on it |
+| Claude Code sign-in window | `cmd.exe` | A `.command` file opened in Terminal |
+| App updates | In the app | By hand |
 
 ## Accounts
 
@@ -83,4 +99,4 @@ One account per provider, and switching is always sign out, then sign in. No req
 
 ## Settings and environment
 
-Settings are in `%APPDATA%\Tandem\settings.json` and are checked by `validateSettings` in `server/config.ts`. For development, `TANDEM_PORT` (4517 from source, 4617 in the app), `TANDEM_DATA`, `TANDEM_TOOLS`, `TANDEM_CODEX_PATH` and `TANDEM_CLAUDE_PATH` override the defaults.
+Settings are in `settings.json` in the [data folder](INSTALLATION.md#where-things-are-kept) and are checked by `validateSettings` in `server/config.ts`. For development, `TANDEM_PORT` (4517 from source, 4617 in the app), `TANDEM_DATA`, `TANDEM_TOOLS`, `TANDEM_CODEX_PATH` and `TANDEM_CLAUDE_PATH` override the defaults. On a Mac, `TANDEM_TERMINAL` names the program that opens the Claude Code sign-in.

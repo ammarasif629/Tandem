@@ -7,6 +7,7 @@ import { Tandem, sampleProject, sleep } from '../e2e/harness.ts'
 
 export const accounts = process.env.FAKE_ACCOUNTS = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-accounts-'))
 process.env.TANDEM_CODEX_PATH = path.join(import.meta.dirname, 'codex.mjs'); process.env.TANDEM_CLAUDE_PATH = path.join(import.meta.dirname, 'claude.mjs')
+process.env.TANDEM_TERMINAL = '/bin/sh' // on a Mac: runs what would open in Terminal, without a window
 for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'CODEX_API_KEY']) delete process.env[k]
 export const { store } = await import('./fake.mjs' as string)
 export const calls = (): any[] => { try { return fs.readFileSync(path.join(accounts, 'calls.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) } catch { return [] } }
