@@ -19,6 +19,12 @@ const real = (p: string): string => {
 }
 
 export function isInside(root: string, target: string): boolean {
+  if (process.platform === 'win32') {
+    const rootPath = path.win32.resolve(real(root)).toLowerCase()
+    const targetPath = path.win32.resolve(real(path.win32.resolve(root, target))).toLowerCase()
+    const rel = path.win32.relative(rootPath, targetPath)
+    return rel === '' || (!rel.startsWith('..') && !path.win32.isAbsolute(rel))
+  }
   const rel = path.relative(real(root), real(path.resolve(root, target)))
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
 }
@@ -68,7 +74,7 @@ export function isReadOnlyCommand(command: string, root: string, cwd = root, tru
     const driveOrUnc = /^[a-z]:[\\/]/i.test(p) || /^\\\\[^\\]+[\\/]/.test(p)
     if (driveOrUnc && process.platform !== 'win32') return false
     if (/:.*/.test(p.replace(/^[a-z]:[\\/]/i, ''))) return false
-    const resolved = path.resolve(cwd, p)
+    const resolved = process.platform === 'win32' ? path.win32.resolve(cwd, p) : path.resolve(cwd, p)
     return isInside(root, resolved) && !isSecretPath(real(resolved)) && !isSecretPath(p)
   }
   /** One path, or several separated by commas. "*.js" is expanded here, so every file it stands for is checked. */
